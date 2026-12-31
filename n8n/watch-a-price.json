@@ -1,16 +1,43 @@
 {
-  "name": "Email me when a price changes on a web page",
+  "name": "Track one product by name and email price changes with SMTP",
   "nodes": [
     {
       "id": "note",
       "name": "Read me",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -380],
+      "position": [-80, -740],
       "parameters": {
-        "content": "## Get an email when a price changes\nThe sample reads the first price on a coffee menu at 8 am in the workflow time zone.\n\n1. In **Read the price**, select a **Bearer Auth** credential with a key from https://toolboxforagents.com/docs/keys.\n2. Replace the sample URL and CSS selectors. Make sure the first match is always the same item.\n3. In **Email the change**, choose your SMTP credential and set both email addresses.\n4. Publish the workflow. The first scheduled run saves the price. Later runs send an email only when the price changes.\n\nManual tests do not save the price between runs.",
-        "width": 820,
-        "height": 320
+        "content": "### How it works\nWatch one product on a public page, even when the items change order. At 8 am in the workflow time zone, n8n reads the page and looks for one exact name. The first scheduled run saves the price. You get an email with both values and the page link only when the price text changes.\n\n### Setup\n1. In **Read the price**, select a **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys). Each successful extraction uses one credit.\n2. Run through **Read the price**. Check the sample Espresso row for $3.20.\n3. In **Email the change**, choose an SMTP credential and enter both email addresses.\n4. Publish the workflow. Manual tests do not save prices.\n\n### Customization\nIn **Choose a product**, set the page URL and product name. Set the CSS selectors for a row, its name and its price. A missing price, a missing or duplicate match, or an incomplete list stops the run and preserves the last good value. Check failed executions for selector or service errors.",
+        "width": 900,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "read-note",
+      "name": "Identify the product",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-80, -150],
+      "parameters": {
+        "content": "## Find a product by name\nChoose a page you can read. The selectors must return one row per item.",
+        "width": 700,
+        "height": 365,
+        "color": 7
+      }
+    },
+    {
+      "id": "change-note",
+      "name": "Avoid duplicate alerts",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [650, -150],
+      "parameters": {
+        "content": "## Ignore unchanged prices\nA different product or page starts a new baseline.",
+        "width": 505,
+        "height": 365,
+        "color": 7
       }
     },
     {
@@ -31,11 +58,55 @@
       }
     },
     {
+      "id": "settings",
+      "name": "Choose a product",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [220, 0],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "url",
+              "name": "url",
+              "type": "string",
+              "value": "https://toolboxforagents.com/samples/menu.html"
+            },
+            {
+              "id": "product",
+              "name": "product",
+              "type": "string",
+              "value": "Espresso"
+            },
+            {
+              "id": "rowSelector",
+              "name": "rowSelector",
+              "type": "string",
+              "value": ".item"
+            },
+            {
+              "id": "nameSelector",
+              "name": "nameSelector",
+              "type": "string",
+              "value": "h3"
+            },
+            {
+              "id": "priceSelector",
+              "name": "priceSelector",
+              "type": "string",
+              "value": ".price"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
       "id": "read",
       "name": "Read the price",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [220, 0],
+      "position": [440, 0],
       "parameters": {
         "method": "POST",
         "url": "https://toolboxforagents.com/v1/extract",
@@ -43,7 +114,7 @@
         "genericAuthType": "httpBearerAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "{\n  \"url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"each\": \".item\",\n  \"fields\": {\n    \"price\": \".price\"\n  },\n  \"limit\": 1\n}"
+        "jsonBody": "={{ { url: $json.url, each: $json.rowSelector, fields: { name: $json.nameSelector, price: $json.priceSelector } } }}"
       }
     },
     {
@@ -51,9 +122,9 @@
       "name": "Only if it changed",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [440, 0],
+      "position": [730, 0],
       "parameters": {
-        "jsCode": "// n8n keeps this value between the runs of a published workflow.\nconst memory = $getWorkflowStaticData('global');\nconst price = $input.first().json.rows[0]?.price;\nif (!price) throw new Error('No price was found: check the selectors.');\n\nconst before = memory.price;\nmemory.price = price;\n\n// The first run only remembers the price.\nif (before === undefined || before === price) return [];\nreturn [{ json: { before, price, message: `The price went from ${before} to ${price}.` } }];"
+        "jsCode": "const { url, product } = $('Choose a product').first().json;\nconst { rows, total } = $input.first().json;\nif (rows.length < total) throw new Error('Some products were skipped. Narrow the row selector.');\n\nconst matches = rows.filter(row => row.name === product);\nif (matches.length !== 1) throw new Error('Expected one matching product. Check the name and selectors.');\nconst price = matches[0].price;\nif (typeof price !== 'string' || !price.trim()) throw new Error('No price was found. Check the price selector.');\n\nconst memory = $getWorkflowStaticData('global');\nconst before = memory.last;\nmemory.last = { url, product, price };\nif (!before || before.url !== url || before.product !== product || before.price === price) return [];\n\nreturn [{ json: { message: `${product} went from ${before.price} to ${price}.\\n${url}` } }];"
       }
     },
     {
@@ -61,7 +132,7 @@
       "name": "Email the change",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
-      "position": [660, 0],
+      "position": [950, 0],
       "parameters": {
         "fromEmail": "",
         "toEmail": "",
@@ -74,6 +145,17 @@
   ],
   "connections": {
     "Every day": {
+      "main": [
+        [
+          {
+            "node": "Choose a product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose a product": {
       "main": [
         [
           {

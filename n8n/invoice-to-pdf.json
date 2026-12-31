@@ -1,16 +1,43 @@
 {
-  "name": "Turn a JSON invoice into a PDF with a protected webhook",
+  "name": "Validate JSON invoices and return a PDF from a protected webhook",
   "nodes": [
     {
       "id": "note",
       "name": "Read me",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-40, -380],
+      "position": [-80, -880],
       "parameters": {
-        "content": "## Return a PDF invoice\n1. In **Receive the invoice**, select a **Header Auth** credential. Set the header name to `X-Invoice-Key` and choose a secret just for this webhook.\n2. In **Make the PDF**, select a separate **Bearer Auth** credential with a key from https://toolboxforagents.com/docs/keys.\n3. Publish the workflow and POST the sample JSON to the production URL with your `X-Invoice-Key` header. Save the response as a PDF.\n\nSample invoice: https://github.com/toolboxforagents/examples/blob/main/n8n/invoice.json\n\nFields: https://toolboxforagents.com/docs/templates",
-        "width": 780,
-        "height": 320
+        "content": "### How it works\nSend one JSON invoice from an order system and get a PDF back in the same request. The webhook requires its own secret. It returns HTTP 422 for missing names, an empty invoice or an invalid line item before contacting the PDF service. Each valid request creates a new file, including retries.\n\n### Setup\n1. In **Receive the invoice**, select a **Header Auth** credential. Set its name to `X-Invoice-Key` and choose a secret just for this webhook.\n2. In **Make the PDF**, select a separate **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys). Each PDF uses one credit.\n3. Publish and POST the [sample JSON](https://github.com/toolboxforagents/examples/blob/main/n8n/invoice.json) with that header and `Content-Type: application/json`. Save the response as a PDF and check the total of $2,896.95.\n\n### Customization\nUse the [invoice fields](https://toolboxforagents.com/docs/templates). Check the execution log on a service error. The invoice goes to n8n and Toolbox for Agents. Check retention settings before sending personal data.",
+        "width": 920,
+        "height": 530,
+        "color": 1
+      }
+    },
+    {
+      "id": "check-note",
+      "name": "Check the request",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-80, -110],
+      "parameters": {
+        "content": "## Check the sender and line items\nReject an incomplete invoice before spending a credit.",
+        "width": 455,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "render-note",
+      "name": "Deliver the file",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [410, -280],
+      "parameters": {
+        "content": "## Return the invoice to the caller\nThe HTTP response contains the PDF bytes.",
+        "width": 500,
+        "height": 345,
+        "color": 7
       }
     },
     {
@@ -29,11 +56,42 @@
       }
     },
     {
+      "id": "validate",
+      "name": "Check the invoice",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [220, 0],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "invoice-fields",
+              "leftValue": "={{ Boolean(typeof $json.body?.seller?.name === 'string' && $json.body.seller.name.trim() && typeof $json.body?.customer?.name === 'string' && $json.body.customer.name.trim() && Array.isArray($json.body?.items) && $json.body.items.length && $json.body.items.every(item => typeof item?.description === 'string' && item.description.trim() && Number.isFinite(item.unit_price) && (item.quantity === undefined || (Number.isFinite(item.quantity) && item.quantity > 0)))) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
       "id": "pdf",
       "name": "Make the PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
-      "position": [220, 0],
+      "position": [485, -135],
       "parameters": {
         "method": "POST",
         "url": "https://toolboxforagents.com/v1/pdf",
@@ -49,10 +107,24 @@
       "name": "Answer with the PDF",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.4,
-      "position": [440, 0],
+      "position": [705, -135],
       "parameters": {
         "respondWith": "binary",
         "options": {}
+      }
+    },
+    {
+      "id": "reject",
+      "name": "Explain the missing fields",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [485, 180],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"error\": \"Provide seller.name, customer.name and at least one item with a description and a numeric unit_price. If you send a quantity, use a positive number.\"}",
+        "options": {
+          "responseCode": 422
+        }
       }
     }
   ],
@@ -61,7 +133,25 @@
       "main": [
         [
           {
+            "node": "Check the invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the invoice": {
+      "main": [
+        [
+          {
             "node": "Make the PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Explain the missing fields",
             "type": "main",
             "index": 0
           }

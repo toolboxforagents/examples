@@ -5,11 +5,13 @@ Download one of the workflow files below. In n8n, start a blank workflow and cho
 ## [Get an email when a price changes](watch-a-price.json)
 
 1. In **Read the price**, select a **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys).
-2. Run that node. The [sample menu](https://toolboxforagents.com/samples/menu.html) returns `$3.20` for the first espresso. Change `url`, `each` and `fields.price` to match one item on a page you can read. The first match must always be the same item.
+2. Run through **Read the price**. Find the `Espresso` row in the [sample menu](https://toolboxforagents.com/samples/menu.html) and check that its price is `$3.20`.
 3. In **Email the change**, choose an SMTP credential and set the sender and recipient addresses.
 4. Publish the workflow. It runs daily at 8 am in the workflow time zone. The first scheduled run saves the price. Each later change triggers an email with both values. Manual runs do not save state.
 
-Each check costs one credit. If the selector finds no price, the run fails and keeps the last good value.
+To watch another product, edit **Choose a product**. Set `url` and `product` to the page and the exact item name. Set `rowSelector` to the repeating element, then `nameSelector` and `priceSelector` to fields inside it. Narrow the row selector if more than 100 products match.
+
+Each successful extraction costs one credit. Reordering the page leaves the price history intact. Changing the page or product starts a new history. A missing price, a duplicate or missing name, an incomplete list or a failed request stops the run and preserves the last good value. Check **Executions** for failures. A change in the way the price is written also counts as a change.
 
 ## [Turn a JSON invoice into a PDF](invoice-to-pdf.json)
 
@@ -21,7 +23,9 @@ Each check costs one credit. If the selector finds no price, the run fails and k
 curl -fsS "$INVOICE_URL" -H "X-Invoice-Key: $INVOICE_KEY" --json @invoice.json -o invoice.pdf
 ```
 
-Open `invoice.pdf`. The two line items and 8.5% tax bring the total to $2,896.95. See the [invoice template](https://toolboxforagents.com/docs/templates) for the other fields. Each PDF costs one credit.
+Open `invoice.pdf`. The two line items and 8.5% tax bring the total to $2,896.95. See the [invoice template](https://toolboxforagents.com/docs/templates) for the other fields. Each PDF costs one credit, including repeat requests.
+
+An unauthenticated request gets HTTP 403. HTTP 422 means the workflow rejected the input before calling the PDF service. Supply names in `seller.name` and `customer.name`, plus at least one item with a description and a numeric `unit_price`. Quantity defaults to one. If you send it, use a positive number.
 
 The invoice goes to your n8n instance and Toolbox for Agents. Check your n8n execution history settings before sending personal data.
 

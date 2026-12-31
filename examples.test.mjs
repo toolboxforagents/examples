@@ -12,24 +12,59 @@ test("the saved screenshot is a PNG of the menu", () => {
   assert.equal(image.readUInt32BE(20), 828);
 });
 
+const settings = watch.nodes.find((node) => node.id === "settings");
+const product = Object.fromEntries(
+  settings.parameters.assignments.assignments.map(({ name, value }) => [name, value]),
+);
+
 test("the price check and the menu example use the same page and price selector", () => {
-  const read = watch.nodes.find((node) => node.id === "read");
-  const input = JSON.parse(read.parameters.jsonBody);
-  assert.equal(input.url, menu.url);
-  assert.equal(input.each, menu.each);
-  assert.equal(input.fields.price, menu.fields.price);
+  assert.equal(product.url, menu.url);
+  assert.equal(product.rowSelector, menu.each);
+  assert.equal(product.priceSelector, menu.fields.price);
 });
 
-test("only a change sends a message and a missing price preserves the last value", () => {
+test("reordering, bad data and repeat prices never trigger an alert", () => {
   const compare = watch.nodes.find((node) => node.id === "compare");
-  const run = new Function("$getWorkflowStaticData", "$input", compare.parameters.jsCode);
+  const run = new Function("$getWorkflowStaticData", "$input", "$", compare.parameters.jsCode);
   const memory = {};
-  const check = (price) => run(() => memory, { first: () => ({ json: { rows: [{ price }] } }) });
-  assert.deepEqual(check("$3.20"), []);
-  assert.deepEqual(check("$3.20"), []);
-  assert.throws(() => check(null), /No price/);
-  assert.equal(check("$3.40")[0].json.message, "The price went from $3.20 to $3.40.");
-  assert.deepEqual(check("$3.40"), []);
+  const check = (rows, total = rows.length, choice = product) =>
+    run(
+      () => memory,
+      { first: () => ({ json: { rows, total } }) },
+      () => ({ first: () => ({ json: choice }) }),
+    );
+  const espresso = { name: "Espresso", price: "$3.20" };
+  const tea = { name: "Sencha", price: "$4.00" };
+  assert.deepEqual(check([espresso, tea]), []);
+  assert.deepEqual(check([tea, espresso]), []);
+  assert.throws(() => check([]), /one matching product/);
+  assert.throws(() => check([espresso, espresso]), /one matching product/);
+  assert.throws(() => check([espresso], 2), /skipped/);
+  assert.throws(() => check([{ ...espresso, price: null }]), /No price/);
+  const updated = { ...espresso, price: "$3.40" };
+  assert.equal(
+    check([tea, updated])[0].json.message,
+    `Espresso went from $3.20 to $3.40.\n${menu.url}`,
+  );
+  assert.deepEqual(check([updated]), []);
+  assert.deepEqual(check([tea], 1, { ...product, product: "Sencha" }), []);
+});
+
+test("the invoice branch checks names, prices and quantities before making a PDF", () => {
+  const validate = invoice.nodes.find((node) => node.id === "validate");
+  const expression = validate.parameters.conditions.conditions[0].leftValue;
+  const valid = new Function("$json", "return " + expression.slice(3, -2));
+  const body = JSON.parse(readFileSync(new URL("./n8n/invoice.json", import.meta.url)));
+  assert.equal(valid({ body }), true);
+  assert.equal(valid({}), false);
+  assert.equal(valid({ body: { ...body, seller: {} } }), false);
+  assert.equal(valid({ body: { ...body, items: [] } }), false);
+  for (const change of [{ unit_price: "10" }, { quantity: 0 }, { description: " " }]) {
+    assert.equal(valid({ body: { ...body, items: [{ ...body.items[0], ...change }] } }), false);
+  }
+  const rejected = invoice.nodes.find((node) => node.id === "reject");
+  assert.equal(invoice.connections[validate.name].main[1][0].node, rejected.name);
+  assert.equal(rejected.parameters.options.responseCode, 422);
 });
 
 test("the invoice webhook needs its own credential and returns binary data", () => {
