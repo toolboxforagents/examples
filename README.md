@@ -42,6 +42,16 @@ To use an assistant instead, [connect your MCP client](https://toolboxforagents.
 
 To use your own [key](https://toolboxforagents.com/docs/keys), set `TOOLBOXFORAGENTS_KEY` in your environment. The command line and MCP example read it automatically. For curl, add `-H "Authorization: Bearer $TOOLBOXFORAGENTS_KEY"`. Keep it out of files and URLs.
 
+## Turn a page check into a PDF report
+
+[report.mjs](report.mjs) audits a page on a phone, checks its links, captures it and puts it all in `report.pdf`. Give it a public address, or none to check our sample page. A report uses five credits. Run it with Node.js 22 or later.
+
+```shell
+node report.mjs https://toolboxforagents.com/samples/index.html
+```
+
+![The report of the sample page: four things to fix, no link with a problem, and the page on a phone.](output/report.png)
+
 ## Automate it in n8n
 
 [Import a workflow](n8n/README.md) to email yourself when a price changes or return a PDF invoice from a protected webhook. Both use built-in n8n nodes.
