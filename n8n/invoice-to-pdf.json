@@ -1,0 +1,86 @@
+{
+  "name": "Turn a JSON invoice into a PDF with a protected webhook",
+  "nodes": [
+    {
+      "id": "note",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-40, -380],
+      "parameters": {
+        "content": "## Return a PDF invoice\n1. In **Receive the invoice**, select a **Header Auth** credential. Set the header name to `X-Invoice-Key` and choose a secret just for this webhook.\n2. In **Make the PDF**, select a separate **Bearer Auth** credential with a key from https://toolboxforagents.com/docs/keys.\n3. Publish the workflow and POST the sample JSON to the production URL with your `X-Invoice-Key` header. Save the response as a PDF.\n\nSample invoice: https://github.com/toolboxforagents/examples/blob/main/n8n/invoice.json\n\nFields: https://toolboxforagents.com/docs/templates",
+        "width": 780,
+        "height": 320
+      }
+    },
+    {
+      "id": "webhook",
+      "name": "Receive the invoice",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [0, 0],
+      "webhookId": "toolbox-invoice",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "invoice",
+        "responseMode": "responseNode",
+        "options": {},
+        "authentication": "headerAuth"
+      }
+    },
+    {
+      "id": "pdf",
+      "name": "Make the PDF",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [220, 0],
+      "parameters": {
+        "method": "POST",
+        "url": "https://toolboxforagents.com/v1/pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"template\": \"invoice\", \"data\": {{ JSON.stringify($json.body) }}, \"response\": \"file\" }"
+      }
+    },
+    {
+      "id": "answer",
+      "name": "Answer with the PDF",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [440, 0],
+      "parameters": {
+        "respondWith": "binary",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Receive the invoice": {
+      "main": [
+        [
+          {
+            "node": "Make the PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make the PDF": {
+      "main": [
+        [
+          {
+            "node": "Answer with the PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "toolboxforagents-examples",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "url": "https://toolboxforagents.com/samples/menu.html",
+  "each": ".item",
+  "fields": {
+    "drink": "h3",
+    "price": ".price"
+  },
+  "limit": 2
+}

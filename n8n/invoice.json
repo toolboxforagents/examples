@@ -1,0 +1,30 @@
+{
+  "number": "2026-041",
+  "date": "2026-12-29",
+  "due_date": "2027-01-28",
+  "currency": "USD",
+  "seller": {
+    "name": "Northwind Studio",
+    "details": "12 Mill Lane\nPortland, OR 97205"
+  },
+  "customer": {
+    "name": "Harbor & Sons",
+    "details": "48 Dock Street\nSeattle, WA 98101"
+  },
+  "items": [
+    {
+      "description": "Brand guidelines",
+      "details": "40 pages, two rounds",
+      "unit_price": 1800
+    },
+    {
+      "description": "Illustrations",
+      "quantity": 6,
+      "unit_price": 145
+    }
+  ],
+  "tax": {
+    "name": "Sales tax",
+    "rate": 8.5
+  }
+}
