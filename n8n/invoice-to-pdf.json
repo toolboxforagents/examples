@@ -6,11 +6,11 @@
       "name": "Read me",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [-80, -880],
+      "position": [-80, -690],
       "parameters": {
         "content": "### How it works\nSend one JSON invoice from an order system and get a PDF back in the same request. The webhook requires its own secret. It returns HTTP 422 for missing names, an empty invoice or an invalid line item before contacting the PDF service. Each valid request creates a new file, including retries.\n\n### Setup\n1. In **Receive the invoice**, select a **Header Auth** credential. Set its name to `X-Invoice-Key` and choose a secret just for this webhook.\n2. In **Make the PDF**, select a separate **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys). Each PDF uses one credit.\n3. Publish and POST the [sample JSON](https://github.com/toolboxforagents/examples/blob/main/n8n/invoice.json) with that header and `Content-Type: application/json`. Save the response as a PDF and check the total of $2,896.95.\n\n### Customization\nUse the [invoice fields](https://toolboxforagents.com/docs/templates). Check the execution log on a service error. The invoice goes to n8n and Toolbox for Agents. Check retention settings before sending personal data.",
         "width": 920,
-        "height": 530,
+        "height": 340,
         "color": 1
       }
     },

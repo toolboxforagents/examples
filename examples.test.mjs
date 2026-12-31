@@ -23,15 +23,17 @@ test("the price check and the menu example use the same page and price selector"
   assert.equal(product.priceSelector, menu.fields.price);
 });
 
-test("reordering, bad data and repeat prices never trigger an alert", () => {
-  const compare = watch.nodes.find((node) => node.id === "compare");
-  const run = new Function("$getWorkflowStaticData", "$input", "$", compare.parameters.jsCode);
+test("only a new price triggers an alert, again and again until its email is sent", () => {
+  const code = (id) => watch.nodes.find((node) => node.id === id).parameters.jsCode;
+  const compare = new Function("$getWorkflowStaticData", "$input", "$", code("compare"));
+  const save = new Function("$getWorkflowStaticData", "$", code("save"));
   const memory = {};
+  const item = (json) => ({ first: () => ({ json }) });
   const check = (rows, total = rows.length, choice = product) =>
-    run(
+    compare(
       () => memory,
-      { first: () => ({ json: { rows, total } }) },
-      () => ({ first: () => ({ json: choice }) }),
+      item({ rows, total }),
+      () => item(choice),
     );
   const espresso = { name: "Espresso", price: "$3.20" };
   const tea = { name: "Sencha", price: "$4.00" };
@@ -42,9 +44,12 @@ test("reordering, bad data and repeat prices never trigger an alert", () => {
   assert.throws(() => check([espresso], 2), /skipped/);
   assert.throws(() => check([{ ...espresso, price: null }]), /No price/);
   const updated = { ...espresso, price: "$3.40" };
-  assert.equal(
-    check([tea, updated])[0].json.message,
-    `Espresso went from $3.20 to $3.40.\n${menu.url}`,
+  const [alert] = check([tea, updated]);
+  assert.equal(alert.json.message, `Espresso went from $3.20 to $3.40.\n${menu.url}`);
+  assert.deepEqual(check([updated]), [alert]);
+  save(
+    () => memory,
+    () => item(alert.json),
   );
   assert.deepEqual(check([updated]), []);
   assert.deepEqual(check([tea], 1, { ...product, product: "Sencha" }), []);

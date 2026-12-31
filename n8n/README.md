@@ -1,13 +1,13 @@
 # n8n workflows
 
-Download one of the workflow files below. In n8n, start a blank workflow and choose **⋯ → Import from file**. Each workflow uses built-in nodes. Keep secrets in **Credentials** so they stay out of exported JSON.
+Download one of the workflow files below. In n8n, start a blank workflow and import the file from the **⋯** menu. Each workflow uses built-in nodes. Keep secrets in **Credentials** so they stay out of exported JSON.
 
 ## [Get an email when a price changes](watch-a-price.json)
 
 1. In **Read the price**, select a **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys).
 2. Run through **Read the price**. Find the `Espresso` row in the [sample menu](https://toolboxforagents.com/samples/menu.html) and check that its price is `$3.20`.
 3. In **Email the change**, choose an SMTP credential and set the sender and recipient addresses.
-4. Publish the workflow. It runs daily at 8 am in the workflow time zone. The first scheduled run saves the price. Each later change triggers an email with both values. Manual runs do not save state.
+4. Publish the workflow. It runs daily at 8 am in the workflow time zone. The first scheduled run saves the price. Each later change triggers an email with both values. If the email fails, the next run tries again. Manual runs do not save state.
 
 To watch another product, edit **Choose a product**. Set `url` and `product` to the page and the exact item name. Set `rowSelector` to the repeating element, then `nameSelector` and `priceSelector` to fields inside it. Narrow the row selector if more than 100 products match.
 
@@ -29,4 +29,4 @@ An unauthenticated request gets HTTP 403. HTTP 422 means the workflow rejected t
 
 The invoice goes to your n8n instance and Toolbox for Agents. Check your n8n execution history settings before sending personal data.
 
-Tested with n8n 2.50.23.
+Tested with n8n 3.7.9 and 2.50.23.
