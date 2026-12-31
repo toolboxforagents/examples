@@ -44,7 +44,7 @@ To use your own [key](https://toolboxforagents.com/docs/keys), set `TOOLBOXFORAG
 
 ## Turn a page check into a PDF report
 
-[report.mjs](report.mjs) audits a page on a phone, checks its links, captures it and puts it all in `report.pdf`. Give it a public address, or none to check our sample page. A report uses five credits. Run it with Node.js 22 or later.
+[report.mjs](report.mjs) audits a page on a phone, checks its links, captures it and puts it all in `report.pdf`. Give it a public address, or none to check our sample page. A report uses five credits. Run it with Node.js 22 or later. [The guide explains each step](https://toolboxforagents.com/docs/guides/page-report?utm_source=github&utm_medium=examples&utm_campaign=launch_web_qa).
 
 ```shell
 node report.mjs https://toolboxforagents.com/samples/index.html
