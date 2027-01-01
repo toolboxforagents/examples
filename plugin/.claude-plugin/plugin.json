@@ -1,0 +1,20 @@
+{
+  "name": "toolboxforagents",
+  "displayName": "Toolbox for Agents",
+  "version": "1.0.0",
+  "description": "Check a public web page, turn its contents into a document and watch for changes.",
+  "author": {
+    "name": "Toolbox for Agents",
+    "email": "contact@toolboxforagents.com",
+    "url": "https://toolboxforagents.com"
+  },
+  "homepage": "https://toolboxforagents.com",
+  "icon": "./assets/icon.png",
+  "documentationUrl": "https://toolboxforagents.com/docs/mcp",
+  "supportUrl": "https://toolboxforagents.com/support",
+  "privacyPolicyUrl": "https://toolboxforagents.com/privacy",
+  "termsOfServiceUrl": "https://toolboxforagents.com/terms",
+  "repository": "https://github.com/toolboxforagents/examples",
+  "license": "MIT",
+  "keywords": ["screenshot", "web pages", "audit", "pdf", "monitoring"]
+}

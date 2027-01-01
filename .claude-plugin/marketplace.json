@@ -1,0 +1,15 @@
+{
+  "name": "toolboxforagents",
+  "description": "The plugin of Toolbox for Agents.",
+  "owner": {
+    "name": "Toolbox for Agents",
+    "email": "contact@toolboxforagents.com"
+  },
+  "plugins": [
+    {
+      "name": "toolboxforagents",
+      "source": "./plugin",
+      "description": "Check a public web page, turn its contents into a document and watch for changes."
+    }
+  ]
+}

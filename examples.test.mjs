@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import claudeMarketplace from "./.claude-plugin/marketplace.json" with { type: "json" };
+import cursorMarketplace from "./.cursor-plugin/marketplace.json" with { type: "json" };
 import invoice from "./n8n/invoice-to-pdf.json" with { type: "json" };
 import watch from "./n8n/watch-a-price.json" with { type: "json" };
 import menu from "./menu.json" with { type: "json" };
 import collection from "./menu.postman_collection.json" with { type: "json" };
+import claudePlugin from "./plugin/.claude-plugin/plugin.json" with { type: "json" };
+import claudeServers from "./plugin/.mcp.json" with { type: "json" };
+import openServers from "./plugin/mcp.json" with { type: "json" };
+import openPlugin from "./plugin/plugin.json" with { type: "json" };
 
 test("the saved screenshot is a PNG of the menu", () => {
   const image = readFileSync(new URL("./output/menu.png", import.meta.url));
@@ -148,3 +154,27 @@ for (const workflow of [watch, invoice]) {
     }
   });
 }
+
+test("the plugin is the same for every agent and holds no key", () => {
+  const { $schema, ...shared } = openPlugin;
+  assert.deepEqual({ ...claudePlugin, ...shared }, claudePlugin);
+  for (const { name, plugins } of [claudeMarketplace, cursorMarketplace]) {
+    assert.equal(name, shared.name);
+    assert.equal(plugins.length, 1);
+    assert.equal(plugins[0].name, shared.name);
+    assert.equal(plugins[0].description, shared.description);
+  }
+  const url = "https://toolboxforagents.com/mcp/oauth";
+  assert.deepEqual(claudeServers.mcpServers, { [shared.name]: { type: "http", url } });
+  assert.deepEqual(openServers.mcpServers, { [shared.name]: { type: "streamable-http", url } });
+});
+
+test("each skill is named after its folder and says when to use it", () => {
+  const skills = new URL("./plugin/skills/", import.meta.url);
+  for (const folder of readdirSync(skills)) {
+    const text = readFileSync(new URL(`${folder}/SKILL.md`, skills), "utf8");
+    const [, name, description] = text.match(/^---\nname: (.+)\ndescription: (.+)\n---\n/);
+    assert.equal(name, folder);
+    assert.match(description, / Use when /);
+  }
+});

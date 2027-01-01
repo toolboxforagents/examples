@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "toolboxforagents": {
+      "type": "http",
+      "url": "https://toolboxforagents.com/mcp/oauth"
+    }
+  }
+}

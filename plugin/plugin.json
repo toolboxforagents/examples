@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "toolboxforagents",
+  "version": "1.0.0",
+  "description": "Check a public web page, turn its contents into a document and watch for changes.",
+  "author": {
+    "name": "Toolbox for Agents",
+    "email": "contact@toolboxforagents.com",
+    "url": "https://toolboxforagents.com"
+  },
+  "homepage": "https://toolboxforagents.com",
+  "repository": "https://github.com/toolboxforagents/examples",
+  "license": "MIT",
+  "keywords": ["screenshot", "web pages", "audit", "pdf", "monitoring"]
+}
