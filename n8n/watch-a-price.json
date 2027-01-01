@@ -8,7 +8,7 @@
       "typeVersion": 1,
       "position": [-80, -560],
       "parameters": {
-        "content": "### How it works\nWatch one product on a public page, even when the items change order. At 8 am in the workflow time zone, n8n reads the page and looks for one exact name. The first scheduled run saves the price. You get an email with both values and the page link only when the price text changes. If the email fails, the next run tries again.\n\n### Setup\n1. In **Read the price**, select a **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys). Each successful extraction uses one credit.\n2. Run through **Read the price**. Check the sample Espresso row for $3.20.\n3. In **Email the change**, choose an SMTP credential and enter both email addresses.\n4. Publish the workflow. Manual tests do not save prices.\n\n### Customization\nIn **Choose a product**, set the page URL and product name. Set the CSS selectors for a row, its name and its price. A missing price, a missing or duplicate match, or an incomplete list stops the run and preserves the last good value. Check failed executions for selector or service errors.",
+        "content": "### How it works\nEvery day at 8 am in the workflow time zone, n8n finds a product by its exact name, even if the list changes order. The first scheduled run saves its price. When the price text changes, n8n emails both prices and a link. It saves the new price only after SMTP accepts the email.\n\n### Setup\n1. In **Read the price**, select a **Bearer Auth** credential with a [Toolbox for Agents key](https://toolboxforagents.com/docs/keys). Each successful extraction uses one credit.\n2. Run through **Read the price**. Check the sample Espresso row for $3.20.\n3. In **Email the change**, choose an SMTP credential and enter both email addresses.\n4. Publish the workflow. Manual tests do not save prices.\n\n### Customization\nIn **Choose a product**, set the public page URL, product name and CSS selectors for each row, name and price. A new page or product starts a new price history. A missing price, a missing or duplicate match, or an incomplete list stops the run and keeps the last good price.",
         "width": 900,
         "height": 360,
         "color": 1
@@ -34,7 +34,7 @@
       "typeVersion": 1,
       "position": [650, -150],
       "parameters": {
-        "content": "## Email each change\nThe new price is saved after the email, so a failed email is tried again at the next run.\nA different product or page starts a new baseline.",
+        "content": "## Email each change\nIf delivery fails, the next run compares the latest price with the saved one.\nIf the price has gone back, no email goes out.",
         "width": 725,
         "height": 365,
         "color": 7
