@@ -7,7 +7,7 @@ description: Check a public web page and put what to fix in a PDF. Use when some
 
 Check one page as a phone shows it, then make a PDF that someone can read without this conversation.
 
-The tools open the page from the servers of Toolbox for Agents. They reach public addresses only: not `localhost`, a private network or a page behind a sign-in. A report takes 5 credits, and a call that fails takes none. For several pages, agree on the list and the cost first: 4 credits a page, and 1 for the PDF.
+Use only public page addresses supplied by the user. The tools open them on the servers of Toolbox for Agents. If a page asks for a sign-in, report that and stop. A report takes 5 credits, and a call that fails takes none. For several pages, agree on the list and the cost first: 4 credits a page, and 1 for the PDF.
 
 ## Steps
 

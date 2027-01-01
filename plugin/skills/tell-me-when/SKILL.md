@@ -18,10 +18,12 @@ A conversation stops when it ends. These tools keep going, and write down what h
 
 ## Set it up
 
+For pages, use only public URLs the person gives you. If the site requires a sign-in, explain the limit. Schedules store their inputs, so leave secrets out.
+
 1. Before you watch or schedule anything, work out what it takes in a month and compare it with `check_balance`. A watch checks every hour unless you set `every_minutes`: that is 720 credits in 30 days. Once a day (`1440`) takes 30, and suits most prices.
 2. Watch the part that matters. Without `selector`, a date or a counter elsewhere on the page counts as a change. To wait for words such as "In stock", use `contains`.
 3. Read the answer. `text` and `found` show what the watch sees now, and `next_runs` when a schedule runs. If that is not what the person meant, delete it and start again.
-4. Give it a `name` that the person will recognize, then say what it follows, what it sees now and when it checks next. Nobody gets a message, and events are kept for 7 days: tell them to come back within a week and ask you what happened.
+4. Give it a `name` that the person will recognize, then say what it follows, what it sees now and when it checks next. Nobody gets a message, and only the latest 1,000 events are kept, for up to 7 days. Tell them when to come back and ask what happened.
 
 ## Say what happened
 

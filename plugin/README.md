@@ -30,9 +30,12 @@ A free Toolbox for Agents account: an email address and the code sent to it. It 
 
 ## What it sends
 
-The plugin holds no program and runs nothing on your computer. When your agent calls a tool, the address, text or file that it gives goes to `toolboxforagents.com`, which opens the page or makes the file. What you ask and what a tool answers are not stored, apart from two things:
+When your agent calls a tool, it sends the address, text or file you give it to `toolboxforagents.com`. We keep a record of each call for 90 days, including the tool, time, duration, credits and any error code. We keep the contents only in the following cases.
 
-- Files are deleted after 7 days. Until then, anyone who has the address of one can open it.
-- Watches, schedules and inboxes stay in your account until you delete them. What they record is kept for 7 days.
+- Uploaded and generated files expire after 7 days. Anyone with a file link can open it until it expires or you delete it.
+- Saved templates and automation settings stay in your account until you delete them. Settings include the inputs to scheduled runs. A watch keeps the last text it saw.
+- We keep up to 1,000 recent events per balance for up to 7 days. These can include scheduled results, page changes and requests sent to an inbox. Deleting an automation also deletes its events.
+
+Daily database backups can retain deleted records for up to 7 more days. They do not include files.
 
 [Privacy](https://toolboxforagents.com/privacy) · [Terms](https://toolboxforagents.com/terms) · [Support](https://toolboxforagents.com/support) · contact@toolboxforagents.com
