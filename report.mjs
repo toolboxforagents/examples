@@ -1,8 +1,8 @@
 // Audits a page on a phone, checks its links, captures it and puts it all in report.pdf.
-// node report.mjs https://example.com
+// node report.mjs https://toolboxforagents.com/samples/index.html
 import { writeFile } from "node:fs/promises";
 
-const url = process.argv[2] ?? "https://toolboxforagents.com/samples/index.html";
+const url = new URL(process.argv[2] ?? "https://toolboxforagents.com/samples/index.html").href;
 const key = process.env.TOOLBOXFORAGENTS_KEY;
 let credits = 0;
 
@@ -25,18 +25,26 @@ const audit = await call("audit", { url, device: "mobile" });
 const links = await call("links", { url });
 const capture = await call("screenshot", { url, device: "mobile" });
 
+// Keep a page title such as "Price *per item*" as plain text in the Markdown.
+function text(value) {
+  return value.replace(/\s+/g, " ").replace(/[\\`*_[\]<>~&]/g, "\\$&");
+}
+
 const issues = audit.issues.map(
-  ({ severity, title, detail }) => `- **${severity}**: ${title}. ${detail ?? ""}`,
+  ({ severity, title, detail }) => `- **${severity}**: ${text(title)}. ${text(detail ?? "")}`,
 );
-const problems = links.problems.map(({ state, url, reason }) => `- ${state}: <${url}> (${reason})`);
+const problems = links.problems.map(({ state, url, kind, reason }) => {
+  const address = kind === "section" ? text(url) : `<${url}>`;
+  return `- ${state}: ${address} (${text(reason)})`;
+});
 
 const markdown = [
-  `# Report on ${audit.title || url}`,
+  `# Report on ${text(audit.title || url)}`,
   `<${url}>`,
   "## To fix",
   issues.join("\n") || "Nothing found.",
   "## Links",
-  `Addresses checked: ${links.checked}. With a problem: ${problems.length}.`,
+  `Addresses checked: ${links.checked}. Skipped: ${links.skipped}. Problems: ${problems.length}.`,
   problems.join("\n"),
   "## On a phone",
   `![The page on a phone](${capture.files[0].url})`,

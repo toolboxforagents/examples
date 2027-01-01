@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import invoice from "./n8n/invoice-to-pdf.json" with { type: "json" };
 import watch from "./n8n/watch-a-price.json" with { type: "json" };
@@ -30,6 +32,38 @@ test("the Postman collection sends the same menu request and an invalid one with
   }
   assert.equal(JSON.parse(prices.response[0].body).rows.length, menu.limit);
   assert.equal(JSON.parse(missing.response[0].body).error.code, "invalid_input");
+});
+
+test("the report distinguishes unchecked addresses and keeps the page title as text", async (t) => {
+  const cwd = process.cwd();
+  const folder = mkdtempSync(join(tmpdir(), "page-report-"));
+  t.after(() => {
+    process.chdir(cwd);
+    rmSync(folder, { recursive: true, force: true });
+  });
+  process.chdir(folder);
+  const api = "https://toolboxforagents.com/v1";
+  const pdf = "https://example.com/report.pdf";
+  const answers = {
+    [`${api}/audit`]: { title: "Coffee *and* tea", issues: [] },
+    [`${api}/links`]: { checked: 100, skipped: 3, problems: [] },
+    [`${api}/screenshot`]: { files: [{ url: "https://example.com/phone.png" }] },
+    [`${api}/pdf`]: { pages: 1, files: [{ url: pdf }] },
+  };
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === pdf) return new Response("sample PDF");
+    assert.ok(Object.hasOwn(answers, url));
+    if (url === `${api}/pdf`) {
+      const { markdown } = JSON.parse(options.body);
+      assert.ok(markdown.includes("Coffee \\*and\\* tea"));
+      assert.ok(markdown.includes("Addresses checked: 100. Skipped: 3. Problems: 0."));
+    }
+    return Response.json({ ...answers[url], credits: { used: url === `${api}/audit` ? 2 : 1 } });
+  });
+  const log = t.mock.method(console, "log", () => {});
+  await import("./report.mjs");
+  assert.equal(readFileSync("report.pdf", "utf8"), "sample PDF");
+  assert.equal(log.mock.calls[0].arguments[0], "report.pdf, pages: 1, credits used: 5");
 });
 
 const settings = watch.nodes.find((node) => node.id === "settings");
