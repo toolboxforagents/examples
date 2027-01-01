@@ -1,0 +1,181 @@
+{
+  "info": {
+    "name": "Toolbox for Agents · Read prices from a menu",
+    "description": "Run both requests in order. The first reads two drinks from a public menu. The second shows how the API reports a missing column definition. Together they use one credit. You can try up to 10 credits per network per day without a key. The saved responses are examples from the live service.\n\n[How extraction works](https://toolboxforagents.com/docs/extract) · [Error codes](https://toolboxforagents.com/docs/errors)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "noauth"
+  },
+  "item": [
+    {
+      "name": "Read two prices",
+      "request": {
+        "method": "POST",
+        "url": "https://toolboxforagents.com/v1/extract",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"each\": \".item\",\n  \"fields\": {\n    \"drink\": \"h3\",\n    \"price\": \".price\"\n  },\n  \"limit\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Each .item on the menu is a row. The heading gives its name and .price gives its price. The limit controls how many rows come back. The total counts every matching row."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"The API and the menu both respond with HTTP 200\", () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().http_status).to.equal(200);",
+              "});",
+              "pm.test(\"The first two rows contain the expected drinks and prices\", () => {",
+              "  const { rows, total } = pm.response.json();",
+              "  pm.expect(rows).to.deep.equal([",
+              "    { drink: \"Espresso\", price: \"$3.20\" },",
+              "    { drink: \"Flat white\", price: \"$4.60\" }",
+              "  ]);",
+              "  pm.expect(total).to.be.greaterThan(rows.length);",
+              "});",
+              "pm.test(\"Reading the menu costs one credit\", () => {",
+              "  pm.expect(pm.response.json().credits.used).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "200 OK",
+          "originalRequest": {
+            "method": "POST",
+            "url": "https://toolboxforagents.com/v1/extract",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"each\": \".item\",\n  \"fields\": {\n    \"drink\": \"h3\",\n    \"price\": \".price\"\n  },\n  \"limit\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"final_url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"http_status\": 200,\n  \"title\": \"Spring menu · Halftone Coffee\",\n  \"rows\": [\n    {\n      \"drink\": \"Espresso\",\n      \"price\": \"$3.20\"\n    },\n    {\n      \"drink\": \"Flat white\",\n      \"price\": \"$4.60\"\n    }\n  ],\n  \"total\": 5,\n  \"credits\": {\n    \"used\": 1\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "Leave the fields empty",
+      "request": {
+        "method": "POST",
+        "url": "https://toolboxforagents.com/v1/extract",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"each\": \".item\",\n  \"fields\": {},\n  \"limit\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "This request deliberately omits all columns. The API rejects it before opening the menu. Add at least one selector to fields to fix it."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"The API rejects the empty fields with HTTP 400\", () => {",
+              "  pm.response.to.have.status(400);",
+              "  const { error } = pm.response.json();",
+              "  pm.expect(error.code).to.equal(\"invalid_input\");",
+              "  pm.expect(error.message).to.include(\"fields\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "response": [
+        {
+          "name": "400 Bad Request",
+          "originalRequest": {
+            "method": "POST",
+            "url": "https://toolboxforagents.com/v1/extract",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"https://toolboxforagents.com/samples/menu.html\",\n  \"each\": \".item\",\n  \"fields\": {},\n  \"limit\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "status": "Bad Request",
+          "code": 400,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"error\": {\n    \"code\": \"invalid_input\",\n    \"message\": \"✖ Name at least one field.\\n  → at fields\",\n    \"hint\": \"The parameters are described at https://toolboxforagents.com/docs/extract.\",\n    \"docs\": \"https://toolboxforagents.com/docs/errors#invalid_input\"\n  }\n}"
+        }
+      ]
+    }
+  ]
+}

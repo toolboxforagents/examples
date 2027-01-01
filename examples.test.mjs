@@ -4,12 +4,32 @@ import test from "node:test";
 import invoice from "./n8n/invoice-to-pdf.json" with { type: "json" };
 import watch from "./n8n/watch-a-price.json" with { type: "json" };
 import menu from "./menu.json" with { type: "json" };
+import collection from "./menu.postman_collection.json" with { type: "json" };
 
 test("the saved screenshot is a PNG of the menu", () => {
   const image = readFileSync(new URL("./output/menu.png", import.meta.url));
   assert.equal(image.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
   assert.equal(image.readUInt32BE(16), 1280);
   assert.equal(image.readUInt32BE(20), 828);
+});
+
+test("the Postman collection sends the same menu request and an invalid one without a key", () => {
+  assert.equal(collection.auth.type, "noauth");
+  const [prices, missing] = collection.item;
+  assert.deepEqual(JSON.parse(prices.request.body.raw), menu);
+  assert.deepEqual(JSON.parse(missing.request.body.raw), { ...menu, fields: {} });
+  for (const { request, response } of collection.item) {
+    assert.equal(request.method, "POST");
+    assert.equal(request.url, "https://toolboxforagents.com/v1/extract");
+    assert.equal(request.auth, undefined);
+    assert.deepEqual(
+      request.header.map(({ key }) => key),
+      ["Content-Type", "Accept"],
+    );
+    assert.equal(response[0].originalRequest.body.raw, request.body.raw);
+  }
+  assert.equal(JSON.parse(prices.response[0].body).rows.length, menu.limit);
+  assert.equal(JSON.parse(missing.response[0].body).error.code, "invalid_input");
 });
 
 const settings = watch.nodes.find((node) => node.id === "settings");

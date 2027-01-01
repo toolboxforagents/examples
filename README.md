@@ -27,6 +27,16 @@ curl -fsS https://toolboxforagents.com/v1/extract --json @menu.json
 ]
 ```
 
+### Try both responses in Postman
+
+In Postman, choose **Import** and paste the [collection URL](https://raw.githubusercontent.com/toolboxforagents/examples/main/menu.postman_collection.json). Run both requests without a key. The first checks the prices above. The second leaves `fields` empty on purpose and checks for HTTP 400 and `invalid_input`. Together they use one credit. You can also read the saved responses without making a call.
+
+To run the same four checks from the repository root with Node.js:
+
+```shell
+npx --yes newman@6.2.3 run menu.postman_collection.json
+```
+
 ## Read the same prices over MCP
 
 [menu.mjs](menu.mjs) connects to `https://toolboxforagents.com/mcp` over Streamable HTTP, calls `extract_data` with the same input and prints the rows. Run it from the repository root with Node.js 22.12 or later.
