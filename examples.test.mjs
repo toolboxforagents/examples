@@ -77,7 +77,7 @@ test("the price check and the menu example use the same page and price selector"
   assert.equal(product.priceSelector, menu.fields.price);
 });
 
-test("only a new price triggers an alert, again and again until its email is sent", () => {
+test("a failed delivery leaves the last saved price for the next comparison", () => {
   const code = (id) => watch.nodes.find((node) => node.id === id).parameters.jsCode;
   const compare = new Function("$getWorkflowStaticData", "$input", "$", code("compare"));
   const save = new Function("$getWorkflowStaticData", "$", code("save"));
@@ -101,11 +101,16 @@ test("only a new price triggers an alert, again and again until its email is sen
   const [alert] = check([tea, updated]);
   assert.equal(alert.json.message, `Espresso went from $3.20 to $3.40.\n${menu.url}`);
   assert.deepEqual(check([updated]), [alert]);
+  // While email is down, a price can return to its old value or change again.
+  assert.deepEqual(check([espresso]), []);
+  const latest = { ...espresso, price: "$3.70" };
+  const [later] = check([latest]);
+  assert.equal(later.json.message, `Espresso went from $3.20 to $3.70.\n${menu.url}`);
   save(
     () => memory,
-    () => item(alert.json),
+    () => item(later.json),
   );
-  assert.deepEqual(check([updated]), []);
+  assert.deepEqual(check([latest]), []);
   assert.deepEqual(check([tea], 1, { ...product, product: "Sencha" }), []);
 });
 
